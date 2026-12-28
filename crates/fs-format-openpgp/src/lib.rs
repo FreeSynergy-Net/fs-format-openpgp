@@ -1,4 +1,4 @@
-//! `fs-format-openpgp`: OpenPGP (RFC 9580) as a format package. It reads the FACTS of an armored detached signature (type, hash
+//! `fs-format-openpgp`: `OpenPGP` (RFC 9580) as a format package. It reads the FACTS of an armored detached signature (type, hash
 //! algorithm, creation and expiry time, issuer, the notations of the HASHED area) and of an armored public key (fingerprint,
 //! algorithm, user ids, subkeys, revocation) from hostile text. The foreign crate `pgp` (rPGP) is wrapped, never changed; only
 //! `read.rs` names it. No trust decision is made here: whether a key may sign something is the operator's business, never the

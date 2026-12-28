@@ -2,7 +2,7 @@
 //!
 //! Pattern: Value Object – plain numbers; a host may lower them and never raise them above [`Limits::CEILING`].
 
-/// The bounds of one reading of armored OpenPGP text. They are checked before the foreign parser runs.
+/// The bounds of one reading of armored `OpenPGP` text. They are checked before the foreign parser runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
     /// The longest armored text, in bytes (a detached signature is under 1 KiB; a public key with many user ids and signatures can

@@ -1,4 +1,4 @@
-//! `read_signature` and `read_public_key`: armored OpenPGP text to facts. The only file that names the foreign crate (`pgp`).
+//! `read_signature` and `read_public_key`: armored `OpenPGP` text to facts. The only file that names the foreign crate (`pgp`).
 //!
 //! Pattern: Adapter + Guard – the length is checked before the parser runs; exactly one armored block is accepted.
 
@@ -6,7 +6,7 @@ use std::fmt::Write;
 use std::io::Cursor;
 
 use pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey};
-use pgp::types::KeyDetails;
+use pgp::types::{Duration, KeyDetails, Timestamp};
 
 use crate::{Bound, KeyFacts, Limits, Notation, Refusal, SignatureFacts};
 
@@ -82,10 +82,8 @@ pub fn read_signature(armored: &[u8], limits: &Limits) -> Result<SignatureFacts,
     Ok(SignatureFacts {
         signature_type: sig.typ().map(u8::from),
         hash_algorithm: sig.hash_alg().map(u8::from),
-        created: sig.created().map(|t| t.as_secs()),
-        expires_after: sig
-            .signature_expiration_time()
-            .and_then(|d| u32::try_from(d.as_secs()).ok()),
+        created: sig.created().map(Timestamp::as_secs),
+        expires_after: sig.signature_expiration_time().map(Duration::as_secs),
         issuer_fingerprints: sig
             .issuer_fingerprint()
             .iter()
@@ -122,7 +120,7 @@ pub fn read_public_key(armored: &[u8], limits: &Limits) -> Result<KeyFacts, Refu
         if id.len() > limits.user_id_bytes {
             return Err(Refusal::Over(Bound::UserIdBytes));
         }
-        match std::str::from_utf8(id.as_ref()) {
+        match std::str::from_utf8(id) {
             Ok(text) => user_ids.push(text.to_owned()),
             Err(_) => left_out += 1,
         }
