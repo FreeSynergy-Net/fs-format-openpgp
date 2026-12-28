@@ -1,4 +1,4 @@
-//! The reader against real OpenPGP text (the FreeSynergy release key, its revoked predecessor and a real detached signature made by
+//! The reader against real `OpenPGP` text (the FreeSynergy release key, its revoked predecessor and a real detached signature made by
 //! it: public data) and against hostile text.
 
 use fs_format_openpgp::{Bound, Limits, Refusal, read_public_key, read_signature};
@@ -14,7 +14,7 @@ fn the_release_key_gives_its_facts() {
     assert_eq!(k.fingerprint, FINGERPRINT);
     assert!(!k.revocation_signature_present);
     assert!(k.bindings_ok);
-    assert!(!k.user_ids.is_empty());
+    assert_ne!(k.user_ids.len(), 0);
     assert_eq!(k.left_out_user_ids, 0);
 }
 
