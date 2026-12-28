@@ -17,6 +17,29 @@ fn hex(bytes: &[u8]) -> String {
     })
 }
 
+/// The ONE item of an armored text: a second item (two keys, a key and a signature) is refused, never skipped.
+fn only<T: Deserializable>(armored: &[u8]) -> Result<T, Refusal> {
+    // a second armored block may sit after the first one, where the foreign reader would not look: count the headers
+    let marker: &[u8] = b"-----BEGIN PGP";
+    if armored
+        .windows(marker.len())
+        .filter(|w| *w == marker)
+        .count()
+        > 1
+    {
+        return Err(Refusal::Damaged);
+    }
+    let (mut items, _) = T::from_armor_many(Cursor::new(armored)).map_err(|_| Refusal::Damaged)?;
+    let first = items
+        .next()
+        .ok_or(Refusal::NotArmored)?
+        .map_err(|_| Refusal::Damaged)?;
+    if items.next().is_some() {
+        return Err(Refusal::Damaged);
+    }
+    Ok(first)
+}
+
 fn checked(text: &[u8], limits: &Limits) -> Result<(), Refusal> {
     if text.is_empty() {
         return Err(Refusal::NotArmored);
@@ -34,14 +57,14 @@ fn checked(text: &[u8], limits: &Limits) -> Result<(), Refusal> {
 pub fn read_signature(armored: &[u8], limits: &Limits) -> Result<SignatureFacts, Refusal> {
     let limits = limits.clamped();
     checked(armored, &limits)?;
-    let (parsed, _) =
-        DetachedSignature::from_armor_single(Cursor::new(armored)).map_err(|_| Refusal::Damaged)?;
+    let parsed: DetachedSignature = only(armored)?;
     let sig = &parsed.signature;
     let found = sig.notations();
     if found.len() > limits.notations {
         return Err(Refusal::Over(Bound::Notations));
     }
     let mut notations = Vec::new();
+    let mut left_out_notations = 0;
     for n in found {
         if n.name.len() + n.value.len() > limits.notation_bytes {
             return Err(Refusal::Over(Bound::NotationBytes));
@@ -52,6 +75,8 @@ pub fn read_signature(armored: &[u8], limits: &Limits) -> Result<SignatureFacts,
                 value: n.value.to_vec(),
                 readable: n.readable,
             });
+        } else {
+            left_out_notations += 1;
         }
     }
     Ok(SignatureFacts {
@@ -72,6 +97,7 @@ pub fn read_signature(armored: &[u8], limits: &Limits) -> Result<SignatureFacts,
             .map(|k| hex(k.as_ref()))
             .collect(),
         notations,
+        left_out_notations,
     })
 }
 
@@ -82,8 +108,7 @@ pub fn read_signature(armored: &[u8], limits: &Limits) -> Result<SignatureFacts,
 pub fn read_public_key(armored: &[u8], limits: &Limits) -> Result<KeyFacts, Refusal> {
     let limits = limits.clamped();
     checked(armored, &limits)?;
-    let (key, _) =
-        SignedPublicKey::from_armor_single(Cursor::new(armored)).map_err(|_| Refusal::Damaged)?;
+    let key: SignedPublicKey = only(armored)?;
     if key.details.users.len() > limits.user_ids {
         return Err(Refusal::Over(Bound::UserIds));
     }
@@ -109,7 +134,7 @@ pub fn read_public_key(armored: &[u8], limits: &Limits) -> Result<KeyFacts, Refu
         user_ids,
         left_out_user_ids: left_out,
         subkeys: key.public_subkeys.len(),
-        revoked: !key.details.revocation_signatures.is_empty(),
+        revocation_signature_present: !key.details.revocation_signatures.is_empty(),
         bindings_ok: key.verify_bindings().is_ok(),
     })
 }

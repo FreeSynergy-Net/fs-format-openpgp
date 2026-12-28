@@ -24,12 +24,15 @@ pub struct SignatureFacts {
     pub created: Option<u32>,
     /// Seconds after the creation time at which the signature expires, when it says so.
     pub expires_after: Option<u32>,
-    /// The issuer fingerprints it names, upper-case hex.
+    /// The issuer fingerprints it names, upper-case hex. UNAUTHENTICATED hints: they may come from the unhashed area,
+    /// where anyone can write; only a verification against the key makes them true.
     pub issuer_fingerprints: Vec<String>,
-    /// The issuer key ids it names, upper-case hex.
+    /// The issuer key ids it names, upper-case hex. UNAUTHENTICATED hints, like the fingerprints.
     pub issuer_key_ids: Vec<String>,
     /// The notations of the hashed area, in order.
     pub notations: Vec<Notation>,
+    /// Notations whose name is not UTF-8 text (said, never dropped silently).
+    pub left_out_notations: usize,
 }
 
 /// The facts of an armored public key.
@@ -47,8 +50,9 @@ pub struct KeyFacts {
     pub left_out_user_ids: usize,
     /// The number of subkeys.
     pub subkeys: usize,
-    /// True when the key carries a revocation signature of its own.
-    pub revoked: bool,
+    /// True when the key carries a revocation signature of its own. The signature is NOT verified here: this is
+    /// a hint, never the answer to "is this key revoked".
+    pub revocation_signature_present: bool,
     /// True when the bindings of the key (user ids and subkeys to the primary key) verify.
     pub bindings_ok: bool,
 }
