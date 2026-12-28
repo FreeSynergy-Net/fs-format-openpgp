@@ -12,7 +12,7 @@ const FINGERPRINT: &str = "16A4A3EE563AEF51FCF0C55DED7B57C4A1904342";
 fn the_release_key_gives_its_facts() {
     let k = read_public_key(KEY, &Limits::DEFAULT).expect("the release key");
     assert_eq!(k.fingerprint, FINGERPRINT);
-    assert!(!k.revoked);
+    assert!(!k.revocation_signature_present);
     assert!(k.bindings_ok);
     assert!(!k.user_ids.is_empty());
     assert_eq!(k.left_out_user_ids, 0);
@@ -21,7 +21,7 @@ fn the_release_key_gives_its_facts() {
 #[test]
 fn a_revoked_key_says_so() {
     let k = read_public_key(REVOKED, &Limits::DEFAULT).expect("the revoked key");
-    assert!(k.revoked);
+    assert!(k.revocation_signature_present);
 }
 
 #[test]
@@ -140,4 +140,23 @@ fn no_cut_and_no_flipped_byte_panics() {
             let _ = read_signature(&copy, &Limits::DEFAULT);
         }
     }
+}
+
+#[test]
+fn a_second_item_is_refused_not_skipped() {
+    let two_keys = [KEY, b"\n", REVOKED].concat();
+    assert_eq!(
+        read_public_key(&two_keys, &Limits::DEFAULT).unwrap_err(),
+        Refusal::Damaged
+    );
+    let key_and_signature = [KEY, b"\n", SIGNATURE].concat();
+    assert_eq!(
+        read_public_key(&key_and_signature, &Limits::DEFAULT).unwrap_err(),
+        Refusal::Damaged
+    );
+    let signature_and_key = [SIGNATURE, b"\n", KEY].concat();
+    assert_eq!(
+        read_signature(&signature_and_key, &Limits::DEFAULT).unwrap_err(),
+        Refusal::Damaged
+    );
 }
