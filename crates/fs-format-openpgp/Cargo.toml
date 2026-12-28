@@ -1,0 +1,15 @@
+[package]
+name = "fs-format-openpgp"
+description = "FreeSynergy: the OpenPGP format (RFC 9580): the facts of an armored detached signature and of an armored public key, read from hostile text with counted bounds, the foreign crate pgp wrapped"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+keywords = ["openpgp", "signature", "format"]
+categories = ["cryptography", "parser-implementations"]
+
+[dependencies]
+pgp = { version = "0.21", default-features = false }
